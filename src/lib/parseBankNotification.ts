@@ -1,5 +1,8 @@
 export type Bank = 'IDFC' | 'KOTAK' | 'BOB' | 'IPPB' | 'OTHER';
-export type TxnType = 'credit' | 'debit';
+
+// Only money leaving the account is tracked. The field is kept so rows captured by
+// older versions of the app still read back cleanly from the database.
+export type TxnType = 'debit';
 
 export interface ParsedTransaction {
   bank: Bank;
@@ -23,18 +26,21 @@ const BANK_RULES: BankRule[] = [
   { bank: 'IPPB', idKeywords: /ippb|india post payments bank/i },
 ];
 
-const AMOUNT_RULES: { type: TxnType; regex: RegExp }[] = [
-  // credit-leaning phrasings
-  { type: 'credit', regex: /credited\s+with\s+(?:inr|rs\.?)\s*([\d,]+(?:\.\d{1,2})?)/i },
-  { type: 'credit', regex: /received\s+(?:a\s+payment\s+of\s+)?rs\.?\s*([\d,]+(?:\.\d{1,2})?)/i },
-  { type: 'credit', regex: /rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*credited\s+to/i },
-  { type: 'credit', regex: /rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:is\s+)?credited/i },
-  // debit-leaning phrasings
-  { type: 'debit', regex: /debited\s+by\s+rs\.?\s*([\d,]+(?:\.\d{1,2})?)/i },
-  { type: 'debit', regex: /sent\s+rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:from)?/i },
-  { type: 'debit', regex: /rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*dr\.?\s*from/i },
-  { type: 'debit', regex: /debit\s+rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*for/i },
-  { type: 'debit', regex: /debited\s+(?:rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i },
+const DEBIT_RULES: RegExp[] = [
+  /debited\s+by\s+rs\.?\s*([\d,]+(?:\.\d{1,2})?)/i,
+  /sent\s+rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:from)?/i,
+  /rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*dr\.?\s*from/i,
+  /debit\s+rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*for/i,
+  /debited\s+(?:rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i,
+];
+
+// Money coming in is ignored outright, so a message that reads as a credit is dropped
+// before the debit rules get a chance to misfire on it.
+const CREDIT_HINTS: RegExp[] = [
+  /credited\s+with\s+(?:inr|rs\.?)/i,
+  /received\s+(?:a\s+payment\s+of\s+)?rs\.?/i,
+  /(?:inr|rs\.?)\s*[\d,]+(?:\.\d{1,2})?\s*(?:is\s+)?credited/i,
+  /\bcr\.?\s*(?:to|in)\b/i,
 ];
 
 const BALANCE_REGEX = /(?:avl\.?\s*bal(?:ance)?|available\s+balance|new\s+balance|total\s+bal(?:ance)?|avlbl\s+amt)[^0-9]{0,15}(?:is\s+)?(?:inr|rs\.?)\s*([\d,]+(?:\.\d{1,2})?)/i;
@@ -52,17 +58,17 @@ export function parseBankNotification(rawText: string, source = ''): ParsedTrans
   const bankMatch = BANK_RULES.find((r) => r.idKeywords.test(text) || r.idKeywords.test(source));
   if (!bankMatch) return null;
 
-  let type: TxnType | null = null;
+  if (CREDIT_HINTS.some((r) => r.test(text))) return null;
+
   let amount: number | null = null;
-  for (const rule of AMOUNT_RULES) {
-    const m = text.match(rule.regex);
+  for (const regex of DEBIT_RULES) {
+    const m = text.match(regex);
     if (m) {
-      type = rule.type;
       amount = toNumber(m[1]);
       break;
     }
   }
-  if (!type || amount === null) return null;
+  if (amount === null) return null;
 
   const accountMatch = text.match(ACCOUNT_REGEX);
   const accountLast4 = accountMatch ? accountMatch[1].slice(-4) : null;
@@ -72,7 +78,7 @@ export function parseBankNotification(rawText: string, source = ''): ParsedTrans
 
   return {
     bank: bankMatch.bank,
-    type,
+    type: 'debit',
     amount,
     accountLast4,
     balance,

@@ -67,15 +67,19 @@ export async function updateTransactionCategory(id: number, note: string, label:
   await db.runAsync(`UPDATE transactions SET note = ?, label = ? WHERE id = ?`, [note, label, id]);
 }
 
+// Only spending is surfaced now. Credits captured by earlier versions are left in the
+// database untouched so no history is destroyed by updating — they are simply not read.
 export async function getAllTransactions(): Promise<Transaction[]> {
   const db = await getDb();
-  return db.getAllAsync<Transaction>(`SELECT * FROM transactions ORDER BY postedAt DESC`);
+  return db.getAllAsync<Transaction>(
+    `SELECT * FROM transactions WHERE type = 'debit' ORDER BY postedAt DESC`
+  );
 }
 
 export async function getUncategorizedTransactions(): Promise<Transaction[]> {
   const db = await getDb();
   return db.getAllAsync<Transaction>(
-    `SELECT * FROM transactions WHERE label IS NULL ORDER BY postedAt ASC`
+    `SELECT * FROM transactions WHERE type = 'debit' AND label IS NULL ORDER BY postedAt ASC`
   );
 }
 

@@ -8,10 +8,13 @@
 
 ## What it does
 
-EXTrack watches the transaction alerts you already receive, reads the amount and direction
-straight out of the notification, and asks one quick question: *what was this for?*
+EXTrack watches the transaction alerts you already receive, reads the amount straight out of
+the notification, and asks one quick question: *what was this for?*
 
-1. A credit or debit notification arrives (as an SMS or from an app).
+Only money leaving the account is tracked. Credits are read and discarded, so the ledger is a
+record of spending rather than a running balance.
+
+1. A debit notification arrives (as an SMS or from an app).
 2. A background Android notification listener picks it up and parses it.
 3. The transaction is stored locally, and a heads-up alert appears.
 4. Tapping it opens a popup: a note field and a colour-coded label.
@@ -20,25 +23,29 @@ straight out of the notification, and asks one quick question: *what was this fo
 Nothing is ever uploaded. There is no account, no server, and no network call: every
 transaction lives in a local SQLite database on the phone.
 
-A **Report** tab totals spending per label — this month or all time — so you can see what the
-money actually went on. Anything still untagged is listed separately rather than folded into
-a category, so the totals never quietly understate a category.
+A **Report** tab totals spending per label over any period you choose: this month, last month,
+all time, any single month from the year grid, or a custom range picked off a calendar.
+Anything still untagged is listed separately rather than folded into a category, so the totals
+never quietly understate a category.
 
 ## What it recognises
 
-A notification is treated as a transaction when it comes from a recognised issuer *and*
-carries a direction and an amount. Matching happens in two stages, both in
+A notification is treated as a transaction when it comes from a recognised issuer *and* reads
+as money going out with an amount. Matching happens in two stages, both in
 [`src/lib/parseBankNotification.ts`](src/lib/parseBankNotification.ts):
 
 - **`BANK_RULES`** — which issuers to listen to, one keyword pattern each. Requiring a known
   issuer is what keeps cashback, loyalty-point and promotional messages out.
-- **`AMOUNT_RULES`** — the credit and debit phrasings used by Indian transaction alerts
-  (`credited with`, `received`, `sent`, `Dr. from`, and so on). These are shared across
-  issuers rather than written per-issuer.
+- **`CREDIT_HINTS`** — incoming-money phrasings (`credited with`, `received`, and so on).
+  A message matching any of these is dropped before the debit rules run, so an alert that
+  mentions both directions is never miscounted as spending.
+- **`DEBIT_RULES`** — the outgoing phrasings used by Indian transaction alerts (`debited by`,
+  `sent`, `Dr. from`, and so on). These are shared across issuers rather than written
+  per-issuer.
 
-From a match it extracts the amount, direction, masked account digits, and closing balance
-where the message carries one. Adding an account means adding one line to `BANK_RULES`; a
-missed message format means adding a phrasing to `AMOUNT_RULES`.
+From a match it extracts the amount, masked account digits, and closing balance where the
+message carries one. Adding an account means adding one line to `BANK_RULES`; a missed
+message format means adding a phrasing to `DEBIT_RULES`.
 
 No account numbers, balances or credentials live in the source — only the phrasing patterns.
 
@@ -84,12 +91,14 @@ src/
   components/
     CategorizeModal.tsx     # the tagging popup
     LabelChip.tsx
-    ReportView.tsx          # spend per label
+    ReportView.tsx          # spend per label, over a chosen period
+    RangePickerModal.tsx    # month grid and date-range calendar
     TransactionRow.tsx
   db/database.ts            # SQLite schema + queries
   lib/
     parseBankNotification.ts
     NotificationBridge.ts   # JS side of the native module
+    dateRange.ts            # report period maths
     labels.ts
     theme.ts
   screens/HomeScreen.tsx

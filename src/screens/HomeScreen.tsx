@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTxnStore } from '../store/useTxnStore';
 import TransactionRow from '../components/TransactionRow';
@@ -33,8 +33,14 @@ export default function HomeScreen() {
     setRefreshing(false);
   }, [drainAndIngest, refreshAll, checkListener]);
 
-  const totalIn = all.filter((t) => t.type === 'credit').reduce((s, t) => s + t.amount, 0);
-  const totalOut = all.filter((t) => t.type === 'debit').reduce((s, t) => s + t.amount, 0);
+  const monthStart = useMemo(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  }, []);
+  const spentThisMonth = all
+    .filter((t) => t.postedAt >= monthStart)
+    .reduce((s, t) => s + t.amount, 0);
+  const spentAllTime = all.reduce((s, t) => s + t.amount, 0);
 
   return (
     <View style={styles.container}>
@@ -42,12 +48,16 @@ export default function HomeScreen() {
         <Text style={styles.title}>Unfazed EXTrack</Text>
         <View style={styles.summaryRow}>
           <View>
-            <Text style={styles.summaryLabel}>IN</Text>
-            <Text style={styles.summaryValue}>₹{totalIn.toLocaleString('en-IN')}</Text>
+            <Text style={styles.summaryLabel}>THIS MONTH</Text>
+            <Text style={styles.summaryValue}>
+              ₹{Math.round(spentThisMonth).toLocaleString('en-IN')}
+            </Text>
           </View>
           <View>
-            <Text style={styles.summaryLabel}>OUT</Text>
-            <Text style={styles.summaryValue}>₹{totalOut.toLocaleString('en-IN')}</Text>
+            <Text style={styles.summaryLabel}>ALL TIME</Text>
+            <Text style={styles.summaryValue}>
+              ₹{Math.round(spentAllTime).toLocaleString('en-IN')}
+            </Text>
           </View>
         </View>
 
@@ -86,7 +96,7 @@ export default function HomeScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.text} />
           }
-          ListEmptyComponent={<Text style={styles.empty}>No transactions captured yet.</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>No spending captured yet.</Text>}
           contentContainerStyle={all.length === 0 && styles.emptyContainer}
         />
       )}

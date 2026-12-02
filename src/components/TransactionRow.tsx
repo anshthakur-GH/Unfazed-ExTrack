@@ -17,7 +17,6 @@ export default function TransactionRow({
   txn: Transaction;
   onPress: () => void;
 }) {
-  const sign = txn.type === 'credit' ? '+' : '-';
   const labelColor = txn.label ? LABEL_COLORS[txn.label as Label] : theme.faint;
 
   return (
@@ -34,7 +33,7 @@ export default function TransactionRow({
       </View>
       <View style={styles.right}>
         <Text style={styles.amount}>
-          {sign} ₹{txn.amount.toLocaleString('en-IN')}
+          - ₹{txn.amount.toLocaleString('en-IN')}
         </Text>
         {txn.label ? (
           <View style={[styles.labelPill, { borderColor: labelColor }]}>

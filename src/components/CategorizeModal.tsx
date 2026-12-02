@@ -20,8 +20,6 @@ function CategorizeForm({
   const [note, setNote] = useState(txn.note ?? '');
   const [label, setLabel] = useState<Label | null>((txn.label as Label | null) ?? null);
 
-  const sign = txn.type === 'credit' ? '+' : '-';
-
   return (
     <View style={styles.card}>
       <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={10}>
@@ -29,12 +27,11 @@ function CategorizeForm({
       </Pressable>
 
       <Text style={styles.amount}>
-        {sign} ₹{txn.amount.toLocaleString('en-IN')}
+        - ₹{txn.amount.toLocaleString('en-IN')}
       </Text>
       <Text style={styles.sub}>
         {txn.bank}
-        {txn.accountLast4 ? ` · •${txn.accountLast4}` : ''} ·{' '}
-        {txn.type === 'credit' ? 'credited' : 'debited'}
+        {txn.accountLast4 ? ` · •${txn.accountLast4}` : ''} · debited
       </Text>
 
       <Text style={styles.fieldLabel}>What was this for?</Text>
