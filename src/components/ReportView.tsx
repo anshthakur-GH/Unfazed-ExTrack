@@ -1,42 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Transaction } from '../db/database';
-import { Label, LABELS, LABEL_COLORS } from '../lib/labels';
+import { LABEL_COLORS } from '../lib/labels';
 import {
   DateRange,
+  MONTHS_SHORT,
   allTimeRange,
   currentMonthRange,
-  isInRange,
   lastMonthRange,
+  monthRange,
   sameRange,
 } from '../lib/dateRange';
 import { theme } from '../lib/theme';
+import { buildLabelRows, buildMonthRows } from '../lib/reportTotals';
 import RangePickerModal from './RangePickerModal';
-
-interface Row {
-  label: Label | null;
-  total: number;
-  count: number;
-}
-
-function buildRows(transactions: Transaction[], range: DateRange): Row[] {
-  const totals = new Map<Label | null, Row>();
-
-  for (const t of transactions) {
-    if (!isInRange(t.postedAt, range)) continue;
-    const key = (t.label as Label | null) ?? null;
-    const row = totals.get(key) ?? { label: key, total: 0, count: 0 };
-    row.total += t.amount;
-    row.count += 1;
-    totals.set(key, row);
-  }
-
-  // Tagged labels first by spend, untagged last — it is a gap in the data, not a category.
-  const tagged = LABELS.map((l) => totals.get(l)).filter((r): r is Row => !!r);
-  tagged.sort((a, b) => b.total - a.total);
-  const untagged = totals.get(null);
-  return untagged ? [...tagged, untagged] : tagged;
-}
 
 function money(n: number) {
   return `₹${Math.round(n).toLocaleString('en-IN')}`;
@@ -50,7 +27,12 @@ export default function ReportView({ transactions }: { transactions: Transaction
     () => [currentMonthRange(), lastMonthRange(), allTimeRange()],
     []
   );
-  const rows = useMemo(() => buildRows(transactions, range), [transactions, range]);
+  const rows = useMemo(() => buildLabelRows(transactions, range), [transactions, range]);
+  const monthRows = useMemo(
+    () => buildMonthRows(transactions, range),
+    [transactions, range]
+  );
+  const largestMonth = monthRows.reduce((m, r) => Math.max(m, r.total), 0);
 
   const grandTotal = rows.reduce((s, r) => s + r.total, 0);
   const largest = rows.reduce((m, r) => Math.max(m, r.total), 0);
@@ -129,6 +111,38 @@ export default function ReportView({ transactions }: { transactions: Transaction
             );
           })
         )}
+
+        {monthRows.length > 1 ? (
+          <View style={styles.monthSection}>
+            <Text style={styles.sectionHeading}>BY MONTH</Text>
+            <Text style={styles.sectionHint}>Tap a month to open its report</Text>
+
+            {monthRows.map((row) => {
+              const barWidth = largestMonth > 0 ? (row.total / largestMonth) * 100 : 0;
+              const share = grandTotal > 0 ? (row.total / grandTotal) * 100 : 0;
+              return (
+                <Pressable
+                  key={`${row.year}-${row.month}`}
+                  onPress={() => setRange(monthRange(row.year, row.month))}
+                  style={({ pressed }) => [styles.row, pressed && styles.monthRowPressed]}
+                >
+                  <View style={styles.rowTop}>
+                    <Text style={styles.monthName}>
+                      {MONTHS_SHORT[row.month]} {row.year}
+                    </Text>
+                    <Text style={styles.rowAmount}>{money(row.total)}</Text>
+                  </View>
+                  <View style={styles.barTrack}>
+                    <View style={[styles.barFill, styles.monthBar, { width: `${barWidth}%` }]} />
+                  </View>
+                  <Text style={styles.rowMeta}>
+                    {share.toFixed(0)}% · {row.count} {row.count === 1 ? 'txn' : 'txns'}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </ScrollView>
 
       {pickerOpen ? (
@@ -190,4 +204,15 @@ const styles = StyleSheet.create({
   barFill: { height: 6, borderRadius: 3 },
   rowMeta: { color: theme.faint, fontSize: 11, marginTop: 6 },
   empty: { color: theme.faint, textAlign: 'center', marginTop: 40 },
+  monthSection: {
+    marginTop: 14,
+    paddingTop: 22,
+    borderTopWidth: 1,
+    borderTopColor: theme.border,
+  },
+  sectionHeading: { color: theme.subtext, fontSize: 11, fontWeight: '600', letterSpacing: 1 },
+  sectionHint: { color: theme.faint, fontSize: 11.5, marginTop: 5, marginBottom: 18 },
+  monthRowPressed: { opacity: 0.55 },
+  monthName: { color: theme.text, fontSize: 14, fontWeight: '700' },
+  monthBar: { backgroundColor: theme.subtext },
 });

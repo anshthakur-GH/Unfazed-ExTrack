@@ -28,6 +28,10 @@ all time, any single month from the year grid, or a custom range picked off a ca
 Anything still untagged is listed separately rather than folded into a category, so the totals
 never quietly understate a category.
 
+Whenever the chosen period covers more than one calendar month, a **by month** breakdown
+follows the labels, so a large all-time figure can be read back to the months it came from.
+Tapping a month opens that month's own report.
+
 ## What it recognises
 
 A notification is treated as a transaction when it comes from a recognised issuer *and* reads
@@ -99,6 +103,7 @@ src/
     parseBankNotification.ts
     NotificationBridge.ts   # JS side of the native module
     dateRange.ts            # report period maths
+    reportTotals.ts         # per-label and per-month totals
     labels.ts
     theme.ts
   screens/HomeScreen.tsx
