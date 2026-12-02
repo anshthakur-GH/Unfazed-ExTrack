@@ -13,10 +13,14 @@ expo-env.d.ts
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
 *.p8
 *.p12
 *.key
 *.mobileprovision
+google-services.json
+GoogleService-Info.plist
+credentials.json
 
 # Metro
 .metro-health-check*
@@ -31,7 +35,9 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -39,3 +45,13 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# captured transaction data — never belongs in the repo
+*.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# local tool state
+.claude/settings.local.json
