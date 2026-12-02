@@ -17,6 +17,10 @@ export const MONTHS_SHORT = [
 export const WEEKDAYS_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 const FOREVER = Number.MAX_SAFE_INTEGER;
+// "All time" has to mean every row, including anything carrying a junk or pre-epoch
+// timestamp. Starting at 0 would quietly drop those from the report while the home
+// screen still counted them, so the two totals could disagree with no way to see why.
+const BEGINNING = Number.MIN_SAFE_INTEGER;
 
 export function startOfDay(ms: number): number {
   const d = new Date(ms);
@@ -67,7 +71,7 @@ export function lastMonthRange(): DateRange {
 }
 
 export function allTimeRange(): DateRange {
-  return { kind: 'all', start: 0, end: FOREVER, label: 'All time' };
+  return { kind: 'all', start: BEGINNING, end: FOREVER, label: 'All time' };
 }
 
 function formatDay(ms: number, withYear: boolean): string {

@@ -58,3 +58,12 @@ export function buildMonthRows<T extends Spend>(items: T[], range: DateRange): M
 
   return [...months.values()].sort((a, b) => b.year - a.year || b.month - a.month);
 }
+
+/** Total spend inside a range. The single definition every headline figure uses. */
+export function sumSpend<T extends Spend>(items: T[], range: DateRange): number {
+  let total = 0;
+  for (const t of items) {
+    if (isInRange(t.postedAt, range)) total += t.amount;
+  }
+  return total;
+}

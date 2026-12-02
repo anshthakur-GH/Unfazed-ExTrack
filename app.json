@@ -9,7 +9,7 @@
     "backgroundColor": "#000000",
     "android": {
       "package": "com.unfazed.extrack",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png",

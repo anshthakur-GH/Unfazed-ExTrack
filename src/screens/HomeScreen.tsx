@@ -3,6 +3,8 @@ import { AppState, FlatList, Pressable, RefreshControl, StyleSheet, Text, View }
 import { useTxnStore } from '../store/useTxnStore';
 import TransactionRow from '../components/TransactionRow';
 import ReportView from '../components/ReportView';
+import { allTimeRange, currentMonthRange } from '../lib/dateRange';
+import { sumSpend } from '../lib/reportTotals';
 import { theme } from '../lib/theme';
 import { openNotificationAccessSettings } from '../lib/NotificationBridge';
 
@@ -33,14 +35,12 @@ export default function HomeScreen() {
     setRefreshing(false);
   }, [drainAndIngest, refreshAll, checkListener]);
 
-  const monthStart = useMemo(() => {
-    const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-  }, []);
-  const spentThisMonth = all
-    .filter((t) => t.postedAt >= monthStart)
-    .reduce((s, t) => s + t.amount, 0);
-  const spentAllTime = all.reduce((s, t) => s + t.amount, 0);
+  // Both tiles go through the same range filter the Report tab uses, so the headline
+  // figures and the report can never disagree about what a period contains.
+  const thisMonth = useMemo(() => currentMonthRange(), []);
+  const everything = useMemo(() => allTimeRange(), []);
+  const spentThisMonth = sumSpend(all, thisMonth);
+  const spentAllTime = sumSpend(all, everything);
 
   return (
     <View style={styles.container}>
