@@ -4,9 +4,24 @@ export type Label =
   | 'UN Food'
   | 'Giveaway'
   | 'Home'
-  | 'Travel';
+  | 'Travel'
+  | 'Personal care'
+  | 'Supplements'
+  | 'Clothing'
+  | 'Utensils';
 
-export const LABELS: Label[] = ['Bills', 'Food', 'UN Food', 'Giveaway', 'Home', 'Travel'];
+export const LABELS: Label[] = [
+  'Bills',
+  'Food',
+  'UN Food',
+  'Giveaway',
+  'Home',
+  'Travel',
+  'Personal care',
+  'Supplements',
+  'Clothing',
+  'Utensils',
+];
 
 export const LABEL_COLORS: Record<Label, string> = {
   Bills: '#F5A623',
@@ -15,6 +30,10 @@ export const LABEL_COLORS: Record<Label, string> = {
   Giveaway: '#E040FB',
   Home: '#5C6BC0',
   Travel: '#FF5252',
+  'Personal care': '#F06292',
+  Supplements: '#9CCC65',
+  Clothing: '#A1887F',
+  Utensils: '#78909C',
 };
 
 // Colours for labels this version does not define. Data tagged by an older or newer

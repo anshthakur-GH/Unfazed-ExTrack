@@ -18,7 +18,6 @@ export default function TransactionRow({
   onPress: () => void;
 }) {
   const labelColor = colorForLabel(txn.label);
-  const isCredit = txn.type === 'credit';
 
   return (
     <Pressable
@@ -29,7 +28,6 @@ export default function TransactionRow({
         <Text style={styles.bank}>
           {txn.bank}
           {txn.accountLast4 ? ` •${txn.accountLast4}` : ''}
-          {isCredit ? '  · not counted' : ''}
         </Text>
         <Text style={styles.note} numberOfLines={1}>
           {txn.note || 'Not tagged yet'}
@@ -37,8 +35,8 @@ export default function TransactionRow({
         <Text style={styles.date}>{formatDate(txn.postedAt)}</Text>
       </View>
       <View style={styles.right}>
-        <Text style={[styles.amount, isCredit && styles.amountCredit]}>
-          {isCredit ? '+' : '-'} ₹{txn.amount.toLocaleString('en-IN')}
+        <Text style={styles.amount}>
+          - ₹{txn.amount.toLocaleString('en-IN')}
         </Text>
         {txn.label ? (
           <View style={[styles.labelPill, { borderColor: labelColor }]}>
@@ -70,7 +68,6 @@ const styles = StyleSheet.create({
   note: { color: theme.text, fontSize: 15, marginTop: 4 },
   date: { color: theme.faint, fontSize: 11, marginTop: 4 },
   amount: { color: theme.text, fontSize: 16, fontWeight: '700' },
-  amountCredit: { color: theme.faint },
   labelPill: {
     marginTop: 8,
     paddingHorizontal: 8,

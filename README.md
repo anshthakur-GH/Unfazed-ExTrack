@@ -20,6 +20,10 @@ record of spending rather than a running balance.
 4. Tapping it opens a popup: the amount, a note field and a colour-coded label.
 5. Tagged. Done — usually under three seconds.
 
+Spending the listener cannot see — cash, a card with no alert, a transfer made
+elsewhere — goes in by hand with **+ Add**: amount, date, note and label. It is stored
+exactly like a captured row and counts in every report the same way.
+
 Every entry stays editable afterwards. Tapping any row in **Activity** reopens the same
 popup with its current values, so a misread amount can be corrected, a note reworded or a
 label changed, as often as needed. An entry that should never have been captured — money
@@ -101,7 +105,9 @@ src/
     CategorizeModal.tsx     # the tagging popup
     LabelChip.tsx
     ReportView.tsx          # spend per label, over a chosen period
+    ManualEntryModal.tsx    # add spending by hand
     RangePickerModal.tsx    # month grid and date-range calendar
+    DayGrid.tsx             # single-date calendar
     TransactionRow.tsx
   db/database.ts            # SQLite schema + queries
   lib/

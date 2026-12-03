@@ -62,19 +62,36 @@ export async function insertTransaction(txn: {
   return result.lastInsertRowId;
 }
 
+/** A row the user typed in: no notification behind it, but spending all the same. */
+export async function insertManualTransaction(txn: {
+  amount: number;
+  note: string;
+  label: Label;
+  postedAt: number;
+}): Promise<number> {
+  const db = await getDb();
+  const result = await db.runAsync(
+    `INSERT INTO transactions (bank, type, amount, accountLast4, balance, rawText, source, postedAt, note, label)
+     VALUES ('OTHER', 'debit', ?, NULL, NULL, 'Added by hand', 'manual', ?, ?, ?)`,
+    [txn.amount, txn.postedAt, txn.note, txn.label]
+  );
+  return result.lastInsertRowId;
+}
+
 /** Edit a captured row: the amount can be corrected as well as the note and label. */
 export async function updateTransactionDetails(
   id: number,
   amount: number,
   note: string,
-  label: Label,
-  type: TxnType
+  label: Label
 ): Promise<void> {
   const db = await getDb();
-  await db.runAsync(
-    `UPDATE transactions SET amount = ?, note = ?, label = ?, type = ? WHERE id = ?`,
-    [amount, note, label, type, id]
-  );
+  await db.runAsync(`UPDATE transactions SET amount = ?, note = ?, label = ? WHERE id = ?`, [
+    amount,
+    note,
+    label,
+    id,
+  ]);
 }
 
 /** Drop a row outright — for an alert that was never an expense, or a duplicate capture. */

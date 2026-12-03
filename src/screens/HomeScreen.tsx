@@ -3,6 +3,7 @@ import { AppState, FlatList, Pressable, RefreshControl, StyleSheet, Text, View }
 import { useTxnStore } from '../store/useTxnStore';
 import TransactionRow from '../components/TransactionRow';
 import ReportView from '../components/ReportView';
+import ManualEntryModal from '../components/ManualEntryModal';
 import { allTimeRange, currentMonthRange } from '../lib/dateRange';
 import { sumSpend } from '../lib/reportTotals';
 import { theme } from '../lib/theme';
@@ -19,6 +20,8 @@ export default function HomeScreen() {
   const checkListener = useTxnStore((s) => s.checkListener);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Tab>('activity');
+  const [adding, setAdding] = useState(false);
+  const addManual = useTxnStore((s) => s.addManual);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
@@ -73,6 +76,10 @@ export default function HomeScreen() {
               </Text>
             </Pressable>
           ))}
+
+          <Pressable style={styles.addBtn} onPress={() => setAdding(true)}>
+            <Text style={styles.addText}>+ Add</Text>
+          </Pressable>
         </View>
       </View>
 
@@ -100,6 +107,16 @@ export default function HomeScreen() {
           contentContainerStyle={all.length === 0 && styles.emptyContainer}
         />
       )}
+      {adding ? (
+        <ManualEntryModal
+          visible
+          onSave={async (amount, note, label, postedAt) => {
+            await addManual(amount, note, label, postedAt);
+            setAdding(false);
+          }}
+          onClose={() => setAdding(false)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -111,7 +128,16 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', gap: 28, marginTop: 16 },
   summaryLabel: { color: theme.subtext, fontSize: 11, fontWeight: '600', letterSpacing: 1 },
   summaryValue: { color: theme.text, fontSize: 18, fontWeight: '700', marginTop: 2 },
-  tabRow: { flexDirection: 'row', gap: 10, marginTop: 20 },
+  tabRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },
+  addBtn: {
+    marginLeft: 'auto',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.text,
+  },
+  addText: { color: theme.text, fontSize: 13, fontWeight: '700' },
   tabBtn: {
     paddingVertical: 8,
     paddingHorizontal: 18,
