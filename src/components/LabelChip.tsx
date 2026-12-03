@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { Label, LABEL_COLORS } from '../lib/labels';
+import { colorForLabel } from '../lib/labels';
 import { theme } from '../lib/theme';
 
 export default function LabelChip({
@@ -7,11 +7,11 @@ export default function LabelChip({
   selected,
   onPress,
 }: {
-  label: Label;
+  label: string;
   selected: boolean;
   onPress: () => void;
 }) {
-  const color = LABEL_COLORS[label];
+  const color = colorForLabel(label);
   return (
     <Pressable
       onPress={onPress}

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Transaction } from '../db/database';
 import { theme } from '../lib/theme';
-import { LABEL_COLORS, Label } from '../lib/labels';
+import { colorForLabel } from '../lib/labels';
 
 function formatDate(ms: number) {
   const d = new Date(ms);
@@ -17,7 +17,8 @@ export default function TransactionRow({
   txn: Transaction;
   onPress: () => void;
 }) {
-  const labelColor = txn.label ? LABEL_COLORS[txn.label as Label] : theme.faint;
+  const labelColor = colorForLabel(txn.label);
+  const isCredit = txn.type === 'credit';
 
   return (
     <Pressable
@@ -25,15 +26,19 @@ export default function TransactionRow({
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <View style={styles.left}>
-        <Text style={styles.bank}>{txn.bank}{txn.accountLast4 ? ` •${txn.accountLast4}` : ''}</Text>
+        <Text style={styles.bank}>
+          {txn.bank}
+          {txn.accountLast4 ? ` •${txn.accountLast4}` : ''}
+          {isCredit ? '  · not counted' : ''}
+        </Text>
         <Text style={styles.note} numberOfLines={1}>
           {txn.note || 'Not tagged yet'}
         </Text>
         <Text style={styles.date}>{formatDate(txn.postedAt)}</Text>
       </View>
       <View style={styles.right}>
-        <Text style={styles.amount}>
-          - ₹{txn.amount.toLocaleString('en-IN')}
+        <Text style={[styles.amount, isCredit && styles.amountCredit]}>
+          {isCredit ? '+' : '-'} ₹{txn.amount.toLocaleString('en-IN')}
         </Text>
         {txn.label ? (
           <View style={[styles.labelPill, { borderColor: labelColor }]}>
@@ -65,6 +70,7 @@ const styles = StyleSheet.create({
   note: { color: theme.text, fontSize: 15, marginTop: 4 },
   date: { color: theme.faint, fontSize: 11, marginTop: 4 },
   amount: { color: theme.text, fontSize: 16, fontWeight: '700' },
+  amountCredit: { color: theme.faint },
   labelPill: {
     marginTop: 8,
     paddingHorizontal: 8,

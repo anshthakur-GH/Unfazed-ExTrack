@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTxnStore } from '../store/useTxnStore';
-import { LABELS, Label } from '../lib/labels';
+import { LABELS, Label, isKnownLabel } from '../lib/labels';
+import type { TxnType } from '../lib/parseBankNotification';
 import { theme } from '../lib/theme';
 import { Transaction } from '../db/database';
 import LabelChip from './LabelChip';
@@ -32,13 +33,20 @@ function CategorizeForm({
 }: {
   txn: Transaction;
   remaining: number;
-  onSave: (amount: number, note: string, label: Label) => void;
+  onSave: (amount: number, note: string, label: Label, type: TxnType) => void;
   onDelete: () => void;
   onClose: () => void;
 }) {
   const [amountText, setAmountText] = useState(String(txn.amount));
   const [note, setNote] = useState(txn.note ?? '');
   const [label, setLabel] = useState<Label | null>((txn.label as Label | null) ?? null);
+  const [type, setType] = useState<TxnType>(txn.type === 'credit' ? 'credit' : 'debit');
+
+  // An entry may carry a label this build does not define. Offer it alongside the
+  // known ones so reopening an old entry cannot quietly strip its label.
+  const choices: string[] = isKnownLabel(txn.label) || !txn.label
+    ? LABELS
+    : [...LABELS, txn.label];
 
   const amount = parseAmount(amountText);
   const isEdit = txn.label !== null;
@@ -64,7 +72,7 @@ function CategorizeForm({
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Text style={styles.kicker}>{isEdit ? 'EDIT ENTRY' : 'NEW SPEND'}</Text>
 
-        <Text style={styles.fieldLabel}>Amount spent</Text>
+        <Text style={styles.fieldLabel}>Amount</Text>
         <View style={styles.amountWrap}>
           <Text style={styles.rupee}>{'₹'}</Text>
           <TextInput
@@ -80,6 +88,26 @@ function CategorizeForm({
         {amountText.trim() !== '' && amount === null ? (
           <Text style={styles.error}>Enter an amount greater than zero.</Text>
         ) : null}
+
+        <Text style={styles.fieldLabel}>Direction</Text>
+        <View style={styles.typeRow}>
+          {(['debit', 'credit'] as TxnType[]).map((t) => (
+            <Pressable
+              key={t}
+              onPress={() => setType(t)}
+              style={[styles.typeBtn, type === t && styles.typeBtnActive]}
+            >
+              <Text style={[styles.typeText, type === t && styles.typeTextActive]}>
+                {t === 'debit' ? 'Debited (spent)' : 'Credited (received)'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={styles.typeHint}>
+          {type === 'debit'
+            ? 'Counts towards your spending reports.'
+            : 'Kept in your records but left out of every spending total.'}
+        </Text>
 
         <Text style={styles.sub}>
           {txn.bank}
@@ -99,14 +127,19 @@ function CategorizeForm({
 
         <Text style={styles.fieldLabel}>Label it as</Text>
         <View style={styles.chipRow}>
-          {LABELS.map((l) => (
-            <LabelChip key={l} label={l} selected={label === l} onPress={() => setLabel(l)} />
+          {choices.map((l) => (
+            <LabelChip
+              key={l}
+              label={l}
+              selected={label === l}
+              onPress={() => setLabel(l as Label)}
+            />
           ))}
         </View>
 
         <Pressable
           style={[styles.saveBtn, !canSave && styles.saveBtnDisabled]}
-          onPress={() => canSave && onSave(amount, note.trim(), label)}
+          onPress={() => canSave && onSave(amount, note.trim(), label, type)}
           disabled={!canSave}
         >
           <Text style={styles.saveText}>{isEdit ? 'Update' : 'Save'}</Text>
@@ -204,6 +237,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   error: { color: '#FF5252', fontSize: 12, marginTop: 6 },
+  typeRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  typeBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.border,
+    alignItems: 'center',
+  },
+  typeBtnActive: { backgroundColor: theme.text, borderColor: theme.text },
+  typeText: { color: theme.subtext, fontSize: 12.5, fontWeight: '700' },
+  typeTextActive: { color: theme.bg },
+  typeHint: { color: theme.faint, fontSize: 11.5, marginBottom: 16 },
   sub: { color: theme.subtext, fontSize: 12.5, lineHeight: 18, marginTop: 12, marginBottom: 18 },
   fieldLabel: {
     color: theme.subtext,

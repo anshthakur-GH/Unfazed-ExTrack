@@ -1,8 +1,8 @@
 export type Bank = 'IDFC' | 'KOTAK' | 'BOB' | 'IPPB' | 'OTHER';
 
-// Only money leaving the account is tracked. The field is kept so rows captured by
-// older versions of the app still read back cleanly from the database.
-export type TxnType = 'debit';
+// Capture only ever records a debit; 'credit' exists because an entry can be
+// re-marked by hand, and because older rows in the database carry it.
+export type TxnType = 'debit' | 'credit';
 
 export interface ParsedTransaction {
   bank: Bank;

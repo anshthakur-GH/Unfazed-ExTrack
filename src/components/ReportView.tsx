@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Transaction } from '../db/database';
-import { LABEL_COLORS } from '../lib/labels';
+import { colorForLabel } from '../lib/labels';
 import {
   DateRange,
   MONTHS_SHORT,
@@ -92,7 +92,7 @@ export default function ReportView({ transactions }: { transactions: Transaction
           </Text>
         ) : (
           rows.map((row) => {
-            const color = row.label ? LABEL_COLORS[row.label] : theme.faint;
+            const color = colorForLabel(row.label);
             const share = grandTotal > 0 ? (row.total / grandTotal) * 100 : 0;
             const barWidth = largest > 0 ? (row.total / largest) * 100 : 0;
             return (

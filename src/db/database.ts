@@ -67,15 +67,14 @@ export async function updateTransactionDetails(
   id: number,
   amount: number,
   note: string,
-  label: Label
+  label: Label,
+  type: TxnType
 ): Promise<void> {
   const db = await getDb();
-  await db.runAsync(`UPDATE transactions SET amount = ?, note = ?, label = ? WHERE id = ?`, [
-    amount,
-    note,
-    label,
-    id,
-  ]);
+  await db.runAsync(
+    `UPDATE transactions SET amount = ?, note = ?, label = ?, type = ? WHERE id = ?`,
+    [amount, note, label, type, id]
+  );
 }
 
 /** Drop a row outright — for an alert that was never an expense, or a duplicate capture. */

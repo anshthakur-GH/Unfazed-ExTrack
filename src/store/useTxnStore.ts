@@ -10,6 +10,7 @@ import {
 } from '../db/database';
 import { parseBankNotification } from '../lib/parseBankNotification';
 import { Label } from '../lib/labels';
+import type { TxnType } from '../lib/parseBankNotification';
 import { drainPendingEvents, isListenerEnabled } from '../lib/NotificationBridge';
 
 interface TxnStore {
@@ -22,7 +23,7 @@ interface TxnStore {
   ingestEvent: (rawText: string, source: string, postedAt: number) => Promise<void>;
   drainAndIngest: () => Promise<void>;
   openTransaction: (txn: Transaction) => void;
-  saveCurrent: (amount: number, note: string, label: Label) => Promise<void>;
+  saveCurrent: (amount: number, note: string, label: Label, type: TxnType) => Promise<void>;
   deleteCurrent: () => Promise<void>;
   dismissCurrent: () => void;
 }
@@ -68,10 +69,10 @@ export const useTxnStore = create<TxnStore>((set, get) => ({
     set((state) => ({ queue: [txn, ...state.queue.filter((t) => t.id !== txn.id)] }));
   },
 
-  saveCurrent: async (amount, note, label) => {
+  saveCurrent: async (amount, note, label, type) => {
     const [current] = get().queue;
     if (!current) return;
-    await updateTransactionDetails(current.id, amount, note, label);
+    await updateTransactionDetails(current.id, amount, note, label, type);
     set((state) => ({ queue: state.queue.slice(1) }));
     await get().refreshAll();
   },
