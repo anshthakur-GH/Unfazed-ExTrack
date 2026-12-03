@@ -62,13 +62,28 @@ export async function insertTransaction(txn: {
   return result.lastInsertRowId;
 }
 
-export async function updateTransactionCategory(id: number, note: string, label: Label): Promise<void> {
+/** Edit a captured row: the amount can be corrected as well as the note and label. */
+export async function updateTransactionDetails(
+  id: number,
+  amount: number,
+  note: string,
+  label: Label
+): Promise<void> {
   const db = await getDb();
-  await db.runAsync(`UPDATE transactions SET note = ?, label = ? WHERE id = ?`, [note, label, id]);
+  await db.runAsync(`UPDATE transactions SET amount = ?, note = ?, label = ? WHERE id = ?`, [
+    amount,
+    note,
+    label,
+    id,
+  ]);
 }
 
-// Only spending is surfaced now. Credits captured by earlier versions are left in the
-// database untouched so no history is destroyed by updating — they are simply not read.
+/** Drop a row outright — for an alert that was never an expense, or a duplicate capture. */
+export async function deleteTransaction(id: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(`DELETE FROM transactions WHERE id = ?`, [id]);
+}
+
 export async function getAllTransactions(): Promise<Transaction[]> {
   const db = await getDb();
   return db.getAllAsync<Transaction>(

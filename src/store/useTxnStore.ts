@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import {
   Transaction,
+  deleteTransaction,
   getAllTransactions,
   getUncategorizedTransactions,
   insertTransaction,
   transactionExists,
-  updateTransactionCategory,
+  updateTransactionDetails,
 } from '../db/database';
 import { parseBankNotification } from '../lib/parseBankNotification';
 import { Label } from '../lib/labels';
@@ -21,7 +22,8 @@ interface TxnStore {
   ingestEvent: (rawText: string, source: string, postedAt: number) => Promise<void>;
   drainAndIngest: () => Promise<void>;
   openTransaction: (txn: Transaction) => void;
-  saveCurrent: (note: string, label: Label) => Promise<void>;
+  saveCurrent: (amount: number, note: string, label: Label) => Promise<void>;
+  deleteCurrent: () => Promise<void>;
   dismissCurrent: () => void;
 }
 
@@ -66,10 +68,18 @@ export const useTxnStore = create<TxnStore>((set, get) => ({
     set((state) => ({ queue: [txn, ...state.queue.filter((t) => t.id !== txn.id)] }));
   },
 
-  saveCurrent: async (note, label) => {
+  saveCurrent: async (amount, note, label) => {
     const [current] = get().queue;
     if (!current) return;
-    await updateTransactionCategory(current.id, note, label);
+    await updateTransactionDetails(current.id, amount, note, label);
+    set((state) => ({ queue: state.queue.slice(1) }));
+    await get().refreshAll();
+  },
+
+  deleteCurrent: async () => {
+    const [current] = get().queue;
+    if (!current) return;
+    await deleteTransaction(current.id);
     set((state) => ({ queue: state.queue.slice(1) }));
     await get().refreshAll();
   },

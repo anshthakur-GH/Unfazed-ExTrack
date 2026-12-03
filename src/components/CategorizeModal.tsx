@@ -1,65 +1,123 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTxnStore } from '../store/useTxnStore';
 import { LABELS, Label } from '../lib/labels';
 import { theme } from '../lib/theme';
 import { Transaction } from '../db/database';
 import LabelChip from './LabelChip';
 
+function formatWhen(ms: number) {
+  const d = new Date(ms);
+  return (
+    d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) +
+    ' · ' +
+    d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+  );
+}
+
+/** Accepts what a number pad can produce, and nothing else. */
+function parseAmount(raw: string): number | null {
+  const cleaned = raw.replace(/[^0-9.]/g, '');
+  if (!cleaned) return null;
+  const n = Number(cleaned);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 function CategorizeForm({
   txn,
   remaining,
   onSave,
+  onDelete,
   onClose,
 }: {
   txn: Transaction;
   remaining: number;
-  onSave: (note: string, label: Label) => void;
+  onSave: (amount: number, note: string, label: Label) => void;
+  onDelete: () => void;
   onClose: () => void;
 }) {
+  const [amountText, setAmountText] = useState(String(txn.amount));
   const [note, setNote] = useState(txn.note ?? '');
   const [label, setLabel] = useState<Label | null>((txn.label as Label | null) ?? null);
+
+  const amount = parseAmount(amountText);
+  const isEdit = txn.label !== null;
+  const canSave = amount !== null && !!label;
+
+  const confirmDelete = () => {
+    Alert.alert(
+      'Remove this entry?',
+      'It will be deleted from your records and will not count towards any report. Use this for money that came in, or for an alert captured twice.',
+      [
+        { text: 'Keep', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: onDelete },
+      ]
+    );
+  };
 
   return (
     <View style={styles.card}>
       <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={10}>
-        <Text style={styles.closeText}>✕</Text>
+        <Text style={styles.closeText}>{'✕'}</Text>
       </Pressable>
 
-      <Text style={styles.amount}>
-        - ₹{txn.amount.toLocaleString('en-IN')}
-      </Text>
-      <Text style={styles.sub}>
-        {txn.bank}
-        {txn.accountLast4 ? ` · •${txn.accountLast4}` : ''} · debited
-      </Text>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <Text style={styles.kicker}>{isEdit ? 'EDIT ENTRY' : 'NEW SPEND'}</Text>
 
-      <Text style={styles.fieldLabel}>What was this for?</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="e.g. groceries, rent, cab"
-        placeholderTextColor={theme.faint}
-        value={note}
-        onChangeText={setNote}
-        autoFocus
-      />
+        <Text style={styles.fieldLabel}>Amount spent</Text>
+        <View style={styles.amountWrap}>
+          <Text style={styles.rupee}>{'₹'}</Text>
+          <TextInput
+            style={styles.amountInput}
+            value={amountText}
+            onChangeText={setAmountText}
+            keyboardType="decimal-pad"
+            selectTextOnFocus
+            placeholder="0"
+            placeholderTextColor={theme.faint}
+          />
+        </View>
+        {amountText.trim() !== '' && amount === null ? (
+          <Text style={styles.error}>Enter an amount greater than zero.</Text>
+        ) : null}
 
-      <Text style={styles.fieldLabel}>Label it as</Text>
-      <View style={styles.chipRow}>
-        {LABELS.map((l) => (
-          <LabelChip key={l} label={l} selected={label === l} onPress={() => setLabel(l)} />
-        ))}
-      </View>
+        <Text style={styles.sub}>
+          {txn.bank}
+          {txn.accountLast4 ? ` · •${txn.accountLast4}` : ''} · debited
+          {'\n'}
+          {formatWhen(txn.postedAt)}
+        </Text>
 
-      <Pressable
-        style={[styles.saveBtn, !label && styles.saveBtnDisabled]}
-        onPress={() => label && onSave(note.trim(), label)}
-        disabled={!label}
-      >
-        <Text style={styles.saveText}>Save</Text>
-      </Pressable>
+        <Text style={styles.fieldLabel}>What was this for?</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="e.g. groceries, rent, cab"
+          placeholderTextColor={theme.faint}
+          value={note}
+          onChangeText={setNote}
+        />
 
-      {remaining > 0 ? <Text style={styles.queueHint}>{remaining} more waiting</Text> : null}
+        <Text style={styles.fieldLabel}>Label it as</Text>
+        <View style={styles.chipRow}>
+          {LABELS.map((l) => (
+            <LabelChip key={l} label={l} selected={label === l} onPress={() => setLabel(l)} />
+          ))}
+        </View>
+
+        <Pressable
+          style={[styles.saveBtn, !canSave && styles.saveBtnDisabled]}
+          onPress={() => canSave && onSave(amount, note.trim(), label)}
+          disabled={!canSave}
+        >
+          <Text style={styles.saveText}>{isEdit ? 'Update' : 'Save'}</Text>
+        </Pressable>
+
+        <Pressable style={styles.deleteBtn} onPress={confirmDelete}>
+          <Text style={styles.deleteText}>Remove entry</Text>
+        </Pressable>
+
+        {remaining > 0 ? <Text style={styles.queueHint}>{remaining} more waiting</Text> : null}
+      </ScrollView>
     </View>
   );
 }
@@ -67,13 +125,14 @@ function CategorizeForm({
 export default function CategorizeModal() {
   const queue = useTxnStore((s) => s.queue);
   const saveCurrent = useTxnStore((s) => s.saveCurrent);
+  const deleteCurrent = useTxnStore((s) => s.deleteCurrent);
   const dismissCurrent = useTxnStore((s) => s.dismissCurrent);
 
   const current = queue[0] ?? null;
   if (!current) return null;
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent>
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={dismissCurrent}>
       <View style={styles.backdrop}>
         {/* keyed so each transaction gets a fresh form instead of syncing via an effect */}
         <CategorizeForm
@@ -81,6 +140,7 @@ export default function CategorizeModal() {
           txn={current}
           remaining={queue.length - 1}
           onSave={saveCurrent}
+          onDelete={deleteCurrent}
           onClose={dismissCurrent}
         />
       </View>
@@ -99,6 +159,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 420,
+    maxHeight: '88%',
     backgroundColor: theme.card,
     borderRadius: 18,
     borderWidth: 1,
@@ -119,8 +180,31 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   closeText: { color: theme.subtext, fontSize: 14, fontWeight: '700' },
-  amount: { color: theme.text, fontSize: 28, fontWeight: '800', marginTop: 4 },
-  sub: { color: theme.subtext, fontSize: 13, marginTop: 4, marginBottom: 18 },
+  kicker: {
+    color: theme.subtext,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: 14,
+  },
+  amountWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+  },
+  rupee: { color: theme.subtext, fontSize: 24, fontWeight: '700', marginRight: 6 },
+  amountInput: {
+    flex: 1,
+    color: theme.text,
+    fontSize: 28,
+    fontWeight: '800',
+    paddingVertical: 10,
+  },
+  error: { color: '#FF5252', fontSize: 12, marginTop: 6 },
+  sub: { color: theme.subtext, fontSize: 12.5, lineHeight: 18, marginTop: 12, marginBottom: 18 },
   fieldLabel: {
     color: theme.subtext,
     fontSize: 12,
@@ -148,5 +232,7 @@ const styles = StyleSheet.create({
   },
   saveBtnDisabled: { opacity: 0.3 },
   saveText: { color: theme.bg, fontSize: 15, fontWeight: '700' },
-  queueHint: { color: theme.faint, fontSize: 11, textAlign: 'center', marginTop: 10 },
+  deleteBtn: { paddingVertical: 12, alignItems: 'center', marginTop: 4 },
+  deleteText: { color: '#FF5252', fontSize: 13.5, fontWeight: '700' },
+  queueHint: { color: theme.faint, fontSize: 11, textAlign: 'center', marginTop: 6 },
 });

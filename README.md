@@ -17,8 +17,13 @@ record of spending rather than a running balance.
 1. A debit notification arrives (as an SMS or from an app).
 2. A background Android notification listener picks it up and parses it.
 3. The transaction is stored locally, and a heads-up alert appears.
-4. Tapping it opens a popup: a note field and a colour-coded label.
+4. Tapping it opens a popup: the amount, a note field and a colour-coded label.
 5. Tagged. Done — usually under three seconds.
+
+Every entry stays editable afterwards. Tapping any row in **Activity** reopens the same
+popup with its current values, so a misread amount can be corrected, a note reworded or a
+label changed, as often as needed. An entry that should never have been captured — money
+that came in, or an alert caught twice — can be removed outright.
 
 Nothing is ever uploaded. There is no account, no server, and no network call: every
 transaction lives in a local SQLite database on the phone.
