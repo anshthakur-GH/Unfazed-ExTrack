@@ -87,7 +87,11 @@ export default function ManualEntryModal({
             <Text style={styles.closeText}>{'✕'}</Text>
           </Pressable>
 
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={styles.scroll}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <Text style={styles.kicker}>ADD SPEND</Text>
 
             <Text style={styles.fieldLabel}>Amount</Text>
@@ -194,6 +198,7 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   closeText: { color: theme.subtext, fontSize: 14, fontWeight: '700' },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   kicker: {
     color: theme.subtext,
     fontSize: 11,

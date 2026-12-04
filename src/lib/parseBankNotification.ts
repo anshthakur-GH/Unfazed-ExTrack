@@ -26,12 +26,23 @@ const BANK_RULES: BankRule[] = [
   { bank: 'IPPB', idKeywords: /ippb|india post payments bank/i },
 ];
 
+const AMOUNT = String.raw`([\d,]+(?:\.\d{1,2})?)`;
+const CUR = String.raw`(?:inr|rs\.?)`;
+
 const DEBIT_RULES: RegExp[] = [
-  /debited\s+by\s+rs\.?\s*([\d,]+(?:\.\d{1,2})?)/i,
-  /sent\s+rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:from)?/i,
-  /rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*dr\.?\s*from/i,
-  /debit\s+rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*for/i,
-  /debited\s+(?:rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i,
+  // verb first: "debited by Rs.450", "debited INR 2,500", "spent Rs.300"
+  new RegExp(String.raw`debited\s+by\s+${CUR}\s*${AMOUNT}`, 'i'),
+  new RegExp(String.raw`debited\s+${CUR}\s*${AMOUNT}`, 'i'),
+  new RegExp(String.raw`sent\s+${CUR}\s*${AMOUNT}`, 'i'),
+  new RegExp(String.raw`(?:spent|paid|withdrawn)\s+${CUR}\s*${AMOUNT}`, 'i'),
+  new RegExp(String.raw`debit\s+${CUR}\s*${AMOUNT}\s*for`, 'i'),
+  // amount first: "Rs.349.00 debited from A/c", "INR 75 has been deducted",
+  // "Rs.99.50 Dr. from". Alerts phrased this way were never captured before.
+  new RegExp(String.raw`${CUR}\s*${AMOUNT}\s*dr\.?\s*from`, 'i'),
+  new RegExp(
+    String.raw`${CUR}\s*${AMOUNT}\s*(?:has\s+been\s+|is\s+|was\s+)?(?:debited|deducted|withdrawn|spent|paid)`,
+    'i'
+  ),
 ];
 
 // Money coming in is ignored outright, so a message that reads as a credit is dropped

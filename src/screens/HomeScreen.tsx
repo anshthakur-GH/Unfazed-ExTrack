@@ -15,13 +15,15 @@ export default function HomeScreen() {
   const all = useTxnStore((s) => s.all);
   const refreshAll = useTxnStore((s) => s.refreshAll);
   const drainAndIngest = useTxnStore((s) => s.drainAndIngest);
-  const openTransaction = useTxnStore((s) => s.openTransaction);
   const listenerEnabled = useTxnStore((s) => s.listenerEnabled);
   const checkListener = useTxnStore((s) => s.checkListener);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<Tab>('activity');
   const [adding, setAdding] = useState(false);
   const addManual = useTxnStore((s) => s.addManual);
+  const queue = useTxnStore((s) => s.queue);
+  const loadQueue = useTxnStore((s) => s.loadQueue);
+  const openTransaction = useTxnStore((s) => s.openTransaction);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
@@ -44,6 +46,7 @@ export default function HomeScreen() {
   const everything = useMemo(() => allTimeRange(), []);
   const spentThisMonth = sumSpend(all, thisMonth);
   const spentAllTime = sumSpend(all, everything);
+  const untagged = all.filter((t) => t.label === null);
 
   return (
     <View style={styles.container}>
@@ -82,6 +85,24 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       </View>
+
+      {untagged.length > 0 && (
+        <Pressable
+          style={styles.pending}
+          onPress={() => {
+            // Whatever state the popup is in, a captured transaction is always
+            // reachable: this reopens the oldest one still waiting for a label.
+            if (queue.length === 0) loadQueue();
+            openTransaction(untagged[untagged.length - 1]);
+          }}
+        >
+          <Text style={styles.pendingText}>
+            {untagged.length} {untagged.length === 1 ? 'transaction needs' : 'transactions need'}{' '}
+            tagging
+          </Text>
+          <Text style={styles.pendingHint}>tap to review</Text>
+        </Pressable>
+      )}
 
       {!listenerEnabled && (
         <Pressable style={styles.banner} onPress={openNotificationAccessSettings}>
@@ -159,6 +180,21 @@ const styles = StyleSheet.create({
     backgroundColor: theme.card,
   },
   bannerText: { color: theme.subtext, fontSize: 12.5, lineHeight: 18 },
+  pending: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.text,
+    backgroundColor: theme.card,
+  },
+  pendingText: { color: theme.text, fontSize: 13, fontWeight: '700' },
+  pendingHint: { color: theme.faint, fontSize: 11.5, fontWeight: '600' },
   empty: { color: theme.faint, textAlign: 'center', marginTop: 60 },
   emptyContainer: { flexGrow: 1, justifyContent: 'center' },
 });
