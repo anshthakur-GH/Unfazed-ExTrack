@@ -98,6 +98,13 @@ function CategorizeForm({
           {formatWhen(txn.postedAt)}
         </Text>
 
+        {txn.source === 'manual' ? null : (
+          <View style={styles.rawBox}>
+            <Text style={styles.rawLabel}>FROM THE ALERT</Text>
+            <Text style={styles.rawText}>{txn.rawText}</Text>
+          </View>
+        )}
+
         <Text style={styles.fieldLabel}>What was this for?</Text>
         <TextInput
           style={styles.input}
@@ -220,6 +227,15 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   error: { color: '#FF5252', fontSize: 12, marginTop: 6 },
+  rawBox: {
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 18,
+  },
+  rawLabel: { color: theme.faint, fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+  rawText: { color: theme.subtext, fontSize: 12, lineHeight: 17, marginTop: 5 },
   sub: { color: theme.subtext, fontSize: 12.5, lineHeight: 18, marginTop: 12, marginBottom: 18 },
   fieldLabel: {
     color: theme.subtext,
